@@ -483,6 +483,8 @@ Please refer to the related [Wiki](https://github.com/stfbk/tlsassistant/wiki) p
 
 - Listed as software of interest for the [Italian Public Administrations](https://catalogo-software.developers.italia.it/software/e39901be-aa38-4fa9-a98c-25ff819f3101) and [European Public Services](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/tlsassistant).
 
+- Available as an [appliance](https://github.com/stfbk/tlsassistant-one) in the OpenNebula Marketplace. [[Blogpost](https://st.fbk.eu/tools/TLSAssistant/blog/2026-11-20_tlsassistant_x_opennebula)]
+
 
 ## License
 
