@@ -7,6 +7,7 @@
       "Textual": "The following curves were added to the server configuration:{add}<br/>Remove the following curves from the server configuration:{remove}",
       "Apache": "These elements are managed by the <code>SSLOpenSSLConfCmd groups</code> directive, with <code>:</code> serving as separator and removing an element to disable it.",
       "nginx": "These elements are managed by the <code>ssl_ecdh_curve</code> directive, with <code>:</code> serving as separator and removing an element to disable it.",
+      "ebpf": "It is not advised to manually update the configuration as it is created using hex identifiers.",
       "Missing": "<p> The following curves/groups are not supported by the current OpenSSL version: {missing_elements}."
     }
   },

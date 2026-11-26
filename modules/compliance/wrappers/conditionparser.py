@@ -936,8 +936,7 @@ class CustomFunctions:
 
     def check_dn(self, **kwargs):
         token = " ".join(kwargs.get("tokens", []))
-        for cert in self._user_configuration["Certificate"]:
-            cert_data = self._user_configuration["Certificate"][cert]
+        for cert, cert_data in self._user_configuration.get("Certificate", {}).items():
             dn_data = cert_data.get(token, {})
             if not dn_data:
                 self._entry_updates["note_false"].append(

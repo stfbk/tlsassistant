@@ -218,6 +218,17 @@ if __name__ == "__main__":
         dest="compliance_args",
         help="Default to False. If True the output configuration will have apache syntax, if false nginx will be used."
     )
+
+    parser.add_argument(
+        "--ebpf",
+        type=str,
+        nargs=0,
+        action=ComplianceTrue,
+        default=True,
+        dest="compliance_args",
+        help="Default to False. If True the output configuration will use the eBPF configuration generator (it is not a webserver)."
+    )
+
     parser.add_argument(
         "--security",
         type=str,

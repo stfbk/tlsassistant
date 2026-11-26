@@ -12,6 +12,7 @@ import utils.remove_duplicates
 from modules.compliance.configuration.apache_configuration import ApacheConfiguration
 from modules.compliance.configuration.configuration_base import ConfigurationMaker
 from modules.compliance.configuration.nginx_configuration import NginxConfiguration
+from modules.compliance.configuration.ebpf_configuration import EbpfConfiguration
 from modules.compliance.wrappers.certificateparser import CertificateParser
 from modules.compliance.wrappers.conditionparser import ConditionParser
 from modules.compliance.wrappers.db_reader import Database
@@ -58,6 +59,7 @@ class Compliance:
         self._openssl_version = ""
         self._custom_guidelines = {}
         self._apache = False
+        self._ebpf = False
         # legacy vs security level switch
         self._security = True
         self._input_dict = {}
@@ -181,6 +183,7 @@ class Compliance:
         port = ":" + port if port else ""
         self.hostname = kwargs.get("hostname")
         self._apache = kwargs.get("apache", False)
+        self._ebpf = kwargs.get("ebpf", False)
         self._security = kwargs.get("security", True)
         use_cache = kwargs.get("use_cache", False)
         clean = kwargs.get("clean", False)
@@ -303,6 +306,9 @@ class Compliance:
         if output_file and self._validator.string(output_file):
             if self._apache:
                 self._config_class = ApacheConfiguration(
+                    openssl_version=self._openssl_version)
+            elif self._ebpf:
+                self._config_class = EbpfConfiguration(
                     openssl_version=self._openssl_version)
             else:
                 self._config_class = NginxConfiguration(

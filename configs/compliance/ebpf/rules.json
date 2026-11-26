@@ -1,0 +1,61 @@
+{
+  "Protocol": {
+    "enable": "name",
+    "disable": "",
+    "separator": ":",
+    "added_negatives": false,
+    "enable_optional": true,
+    "replacements": {
+      "v": "0",
+      ".0": ""
+    },
+    "post_actions": {
+      "to_iana_code": "Protocol",
+      "prepend_length_in_bytes": ""
+    }
+  },
+  "CipherSuites": {
+    "enable": "name",
+    "disable": "",
+    "separator": ":",
+    "added_negatives": false,
+    "enable_optional": true,
+    "post_actions": {
+      "to_iana_code": "CipherSuite",
+      "prepend_length_in_bytes": ""
+    }
+  },
+  "CipherSuitesTLS1.3": {
+    "enable": "name",
+    "disable": "",
+    "separator": ":",
+    "added_negatives": false,
+    "enable_optional": true,
+    "post_actions": {
+      "to_iana_code": "CipherSuite",
+      "prepend_length_in_bytes": ""
+    }
+  },
+  "Groups": {
+    "enable": "name",
+    "disable": "",
+    "separator": ":",
+    "added_negatives": false,
+    "enable_optional": true,
+    "post_actions": {
+      "to_iana_code": "Groups",
+      "prepend_length_in_bytes": ""
+    }
+  },
+  "SignatureAlgorithms": {
+    "enable": "",
+    "disable": "",
+    "separator": ":",
+    "added_negatives": false,
+    "enable_optional": true,
+    "post_actions": {
+      "to_iana_code": "Signature",
+      "prepend_length_in_bytes": ""
+    }
+  }
+}

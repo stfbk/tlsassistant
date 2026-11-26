@@ -378,6 +378,9 @@ class Actions:
         self.groups_table = load_configuration(
             "groups_enabled", "configs/compliance/"
         )
+        self._iana_code_formats = load_configuration(
+            "iana_code_in_hex", "configs/compliance/"
+        )
         self.security = True
         self._output_data = {}
 
@@ -703,3 +706,81 @@ class Actions:
         for argument in arguments:
             string = string.strip(argument)
         return string
+
+    def _prepare_iana_code(self, code: str, sheet: str):
+        is_hex = self._iana_code_formats.get(sheet, True)
+        code = code.replace(",", "").replace(" ", "")
+        if is_hex:
+            prefix_count = code.count("0x")
+            if len(code) - prefix_count * 2 != 0:
+                bytes_list = [code[i:i + 2] for i in range(0, len(code), 2)]
+                last = ""
+                insert_positions = []
+                for i, el in enumerate(bytes_list):
+                    if last != "0x" and el != "0x":
+                        insert_positions.append(i)
+                    last = el
+                for i in insert_positions:
+                    bytes_list.insert(i, "0x")
+                code = "".join(bytes_list)
+            bytes_pair = [code[i:i + 4] for i in range(0, len(code), 4)]
+            code = b"".join([bytes([int(pair, 16)]) for pair in bytes_pair])
+            return code
+        else:
+            code = int(code)
+            return code.to_bytes(2, "big")
+
+    def to_iana_code(self, **kwargs):
+        """
+        :param kwargs: Dictionary of arguments
+        :type kwargs: dict
+        :return: a string in which all entries are replaced with the respective IANA code
+        :rtype: str
+        :Keyword Arguments:
+            * *value* (``str``) -- String to work on
+            * *arguments* (``list``) -- Name of the table in which data should be searched
+        """
+        string = kwargs.get("value", None).strip()
+        arguments = kwargs.get("arguments", None)
+        self.validator.string(string)
+        self.validator.string(arguments)
+        try:
+            iana_codes = self._database.run(
+                tables=[arguments], columns=["name", "iana_code"]
+            )
+        except sqlite3.OperationalError as e:
+            self._logger.error(
+                f"Query failed for table {arguments}, error: {e}")
+            return ""
+        strings = string.split(":") if ":" in string else [string]
+        iana_codes_dict = dict(iana_codes)
+        to_remove = []
+        for i, string in enumerate(strings):
+            iana_id = iana_codes_dict.get(string, None)
+            if iana_id is not None:
+                strings[i] = self._prepare_iana_code(iana_id, arguments)
+            else:
+                if string:
+                    self._logger.warning(
+                        f"Could not find IANA code for {string} in table {arguments}"
+                    )
+                to_remove.append(string)
+        for string in to_remove:
+            strings.remove(string)
+        return b"".join(strings)
+    
+    def prepend_length_in_bytes(self, **kwargs):
+        """
+        :param kwargs: Dictionary of arguments
+        :type kwargs: dict
+        :return: the string with the length prepended
+        :rtype: str
+        :Keyword Arguments:
+            * *value* (``str``) -- String to convert
+            * *arguments* (``str``) -- Length to prepend
+        """
+        string = kwargs.get("value", b"")
+        length = len(string).to_bytes(2, "big")
+        if isinstance(string, str):
+            string = string.encode()
+        return length + string

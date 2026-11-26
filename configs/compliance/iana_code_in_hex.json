@@ -1,0 +1,7 @@
+{
+    "Protocol": true,
+    "CipherSuites": true,
+    "Signature": true,
+    "Groups": false,
+    "Extensions": false
+}

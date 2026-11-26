@@ -1,0 +1,6 @@
+{
+    "Protocol": "0",
+    "CipherSuites": "1",
+    "CipherSuitesTLS1.3": "2",
+    "Groups": "3"
+}

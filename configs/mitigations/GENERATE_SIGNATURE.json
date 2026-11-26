@@ -7,6 +7,7 @@
       "Textual": "Enable the following signature algorithms:{add}<br/>Disable the following signature algorithms:{remove}<br/>{notes}",
       "Apache": "The directive that handles these elements inside the configuration is <code>SSLOpenSSLConfCmd SignatureAlgorithms</code>. The separator for this directive is <code>:</code> and to disable an element you have to remove it from the string.</p>",
       "nginx": "The directive that handles these elements inside the configuration is <code>ssl_conf_command SignatureAlgorithms</code>. The separator for this directive is <code>:</code> and to disable an element you have to remove it from the string.</p>",
+      "ebpf": "It is not advised to manually update the configuration as it is created using hex identifiers.",
       "Missing": "<p> The following algorithms are not supported by the current OpenSSL version: {missing_elements}</p>"
     }
   },
