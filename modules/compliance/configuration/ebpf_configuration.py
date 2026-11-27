@@ -75,7 +75,7 @@ class EbpfConfiguration(ConfigurationMaker):
         field_pos, field_len = self._find_sheet_index_and_length(field)
         current_field = self._string_to_add[field_pos:field_pos + field_len + 3]
         current_field_split = [current_field[i:i + name_length]
-                               for i in range(3, len(current_field[3:]), name_length)]
+                               for i in range(3, len(current_field), name_length)]
         if name not in current_field_split:
             return False
         current_field_split.remove(name)
@@ -83,7 +83,7 @@ class EbpfConfiguration(ConfigurationMaker):
         new_field_len = len(new_field).to_bytes(2, byteorder="big")
         new_field = int(field).to_bytes(1, "big") + new_field_len + new_field
         self._string_to_add = self._string_to_add.replace(
-            current_field, new_field)
+            current_field, new_field, 1)
 
     def _find_sheet_index_and_length(self, field):
         i = 0
