@@ -14,6 +14,7 @@ class CertificateParser:
         }
 
     def input(self, certificate):
+        certificate = certificate.replace("\\\\n", "\n")
         self.certificate = x509.load_pem_x509_certificate(certificate.encode())
 
     def run(self, certificate):
