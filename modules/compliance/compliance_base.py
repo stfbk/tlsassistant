@@ -1410,6 +1410,8 @@ class Compliance:
                     enabled = ConditionParser.is_enabled(self._user_configuration, sheet, name, entry,
                                                          certificate_index=self._certificate_index)
                     condition = custom_entry[name].get("condition", "")
+                    valid_condition = True
+                    priority = priority = -1 if level == "optional" else 0
                     if condition.strip():
                         valid_condition = self._condition_parser.run(
                             condition, enabled, cert_index=self._certificate_index)
