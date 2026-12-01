@@ -1411,7 +1411,7 @@ class Compliance:
                                                          certificate_index=self._certificate_index)
                     condition = custom_entry[name].get("condition", "")
                     valid_condition = True
-                    priority = priority = -1 if level == "optional" else 0
+                    priority = -1 if level == "optional" else 0
                     if condition.strip():
                         valid_condition = self._condition_parser.run(
                             condition, enabled, cert_index=self._certificate_index)
