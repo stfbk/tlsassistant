@@ -992,6 +992,13 @@ class CustomFunctions:
             self._entry_updates["notes"].append("Brainpool curves are enabled, the guideline recommends using them instead of this one.")
         return True
 
+    def check_sha2_preference(self, **kwargs):
+        """
+        Function that checks that the server uses a SHA-2 hash function for signatures if the client indicates support for
+        signature algorithms with a SHA-2 hash function for the signature algorithm to be used.
+        """
+        return self._user_configuration.get("sha2_preference", False)
+    
     @staticmethod
     def always_true(**kwargs):
         return True

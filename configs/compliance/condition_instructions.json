@@ -41,5 +41,6 @@
   "CLIENT_AUTH": "FUNCTION check_client_auth",
   "CLIENT_ONLY": "FUNCTION check_client_only",
   "PRIORITY": "FUNCTION handle_priority",
-  "CHECK_NO_BRAINPOOL": "FUNCTION check_no_brainpool"
+  "CHECK_NO_BRAINPOOL": "FUNCTION check_no_brainpool",
+  "CHECK_SHA2_PREFERENCE": "FUNCTION check_sha2_preference"
 }

@@ -4,9 +4,21 @@ import json
 import logging
 import os.path
 import re
+import socket
+import subprocess
 from pathlib import Path
 
 import tldextract
+from tlslite.constants import GroupName
+from tlslite.handshakesettings import HandshakeSettings
+from tlslite.messages import (ClientHello, ClientKeyShareExtension,
+                              ECPointFormatsExtension,
+                              RenegotiationInfoExtension, SNIExtension,
+                              SessionTicketExtension,
+                              SignatureAlgorithmsExtension,
+                              SupportedGroupsExtension,
+                              SupportedVersionsExtension)
+from tlslite.tlsconnection import TLSConnection
 
 import utils.remove_duplicates
 from modules.compliance.configuration.apache_configuration import ApacheConfiguration
@@ -41,6 +53,8 @@ def convert_signature_algorithm(sig_alg: str) -> str:
     if "brainpool" in sig_alg:
         hash_len = sig_alg[-3:]
         sig_alg = sig_alg.replace("brainpool", f"brainpoolP{hash_len}r1tls13")
+    elif sig_alg.startswith("ml_dsa_"):
+        sig_alg = sig_alg.replace("ml_dsa_", "mldsa", 1)
     elif "ecdsa" in sig_alg:
         hash_len = sig_alg[-3:]
         sig_alg = sig_alg.replace(
@@ -56,6 +70,7 @@ class Compliance:
 
     def __init__(self):
         self.hostname = ""
+        self.hostname_and_port = ""
         self._openssl_version = ""
         self._custom_guidelines = {}
         self._apache = False
@@ -109,6 +124,8 @@ class Compliance:
         }
         self._cert_key_filters = load_configuration(
             "cert_key_filters", "configs/compliance/")
+        self._sigalg_hash_mapping = load_configuration(
+            "sigalg_hash_mapping", "configs/compliance/")
         self.valid_keysize = False
         self.tls1_3_ciphers = get_1_3_ciphers()
         self._no_psk = None
@@ -277,8 +294,10 @@ class Compliance:
                         actual_hostname = extraction.subdomain + "." + actual_hostname
                 else:
                     actual_hostname = self.hostname
+                # port here has already : appended
+                self.hostname_and_port = actual_hostname + port
                 test_ssl_output = self.test_ssl.run(
-                    **{"hostname": actual_hostname + port, "one": True, "args": ["-e", "-E", "-s", "-f", "-p", "-g", "-S", "-p", "-h", "-U", "--socket-timeout", "300", "--openssl-timeout", "300"]})
+                    **{"hostname": self.hostname_and_port, "one": True, "args": ["-e", "-E", "-s", "-f", "-p", "-g", "-S", "-p", "-h", "-U", "--openssl-timeout", "300"]})
                 if use_cache:
                     with open(file_path, "w") as f:
                         json.dump(test_ssl_output, f, indent=4)
@@ -739,6 +758,8 @@ class Compliance:
             self._user_configuration[field] = self._type_converter.get(
                 data_structure, dict)()
 
+        supported_sigalgs = []
+
         for site in test_ssl_output:
             for field in test_ssl_output[site]:
                 actual_dict = test_ssl_output[site][field]
@@ -890,19 +911,21 @@ class Compliance:
                     self._user_configuration["Signature_12"].update(signatures)
                     self._user_configuration["SignatureAlgsCertificate"].update(
                         signatures)
+                    supported_sigalgs.extend(elements)
 
                 # From TLS 1.3 the signature algorithms are different from the previous versions.
                 # So they are saved in a different field of the configuration dictionary.
                 elif field[-11:] == "13_sig_algs":
                     finding = actual_dict["finding"]
-                    values = finding.split(
+                    values_raw = finding.split(
                         " ") if " " in finding else [finding]
                     values = [convert_signature_algorithm(
-                        sig) for sig in values]
+                        sig) for sig in values_raw]
                     self._user_configuration["Signature"].update(values)
                     self._user_configuration["Signature_13"].update(values)
                     self._user_configuration["SignatureAlgsCertificate"].update(
                         values)
+                    supported_sigalgs.extend(values_raw)
 
                 # The supported groups are available as a list in this field
                 elif field[-12:] == "ECDHE_curves":
@@ -989,9 +1012,117 @@ class Compliance:
 
                 elif field == "clientAuth":
                     self._user_configuration["clientAuth"] = actual_dict["finding"] != "none"
+        self._user_configuration["sha2_preference"] = self._check_sha2_preference(supported_sigalgs)
         # import pprint
         # with open("dump.txt", "w") as f:
         #    pprint.pprint(self._user_configuration, stream=f)
+
+    def _is_sha2_sigalg(self, sigalg: str):
+        hash_name = None
+        if "+" in sigalg:
+            hash_name = sigalg.split("+")[-1]
+        else:
+            hash_name = self._sigalg_hash_mapping.get(sigalg)
+        
+        return hash_name is not None and hash_name.lower().replace("-", "") in {
+            "sha224", "sha256", "sha384", "sha512"
+            }
+
+    def _send_sha2_probe(self, non_sha2: str, sha2: str, tls_version: str):
+        # the order of the sigalgs sent to the server has to be [non-sha2, sha2]
+        sigalgs = [self._sigalg_codepoint(convert_signature_algorithm(non_sha2)),
+                   self._sigalg_codepoint(convert_signature_algorithm(sha2))]
+        if None in sigalgs:
+            self._logging.warning(f"SHA-2 preference probe failed for TLS 1.{tls_version}: unknown signature algorithm in {non_sha2}, {sha2}")
+            return None
+        host, _, port = self.hostname_and_port.rpartition(":")
+        settings = HandshakeSettings()
+        if tls_version == "2":
+            settings.minVersion = settings.maxVersion = (3, 3)
+
+        class ProbeConnection(TLSConnection):
+            # sends our own ClientHello so the offer bypasses the settings validation,
+            # the rest of the library handshake then runs unchanged
+            def _clientSendClientHello(self, settings, session, srpUsername, *args, **kwargs):
+                if tls_version == "2":
+                    client_hello = ClientHello()
+                    client_hello.create(
+                        (3, 3), bytearray(32), bytearray(0),
+                        [0xC030, 0xC02F, 0xC028, 0xC027, 0xC014, 0xC013, 0xC02B, 0xC02C],
+                        extensions=[
+                            SNIExtension().create(bytearray(host, "ascii")),
+                            RenegotiationInfoExtension().create(bytearray(0)),
+                            ECPointFormatsExtension().create([0]),
+                            SessionTicketExtension().create(bytearray(0)),
+                            SignatureAlgorithmsExtension().create(sigalgs),
+                            SupportedGroupsExtension().create([GroupName.x25519, GroupName.secp256r1]),
+                        ]
+                    )
+                else:
+                    key_share = TLSConnection._genKeyShareEntry(GroupName.x25519, (3, 4))
+                    client_hello = ClientHello()
+                    client_hello.create(
+                        (3, 3), bytearray(32), bytearray(0), [0x1301, 0x1302, 0x1303],
+                        extensions=[
+                            SupportedVersionsExtension().create([(3, 4)]),
+                            SignatureAlgorithmsExtension().create(sigalgs),
+                            SupportedGroupsExtension().create([GroupName.x25519]),
+                            ClientKeyShareExtension().create([key_share]),
+                        ]
+                    )
+                for result in self._sendMsg(client_hello):
+                    yield result
+                yield client_hello
+
+        with socket.create_connection((host, int(port)), timeout=30) as sock:
+            conn = ProbeConnection(sock)
+            try:
+                conn.handshakeClientCert(settings=settings)
+            except Exception as e:
+                self._logging.debug(f"handshake stopped for TLS 1.{tls_version}: {e}")
+            scheme = conn.serverSigAlg
+        if scheme is None:
+            self._logging.warning(f"SHA-2 preference probe failed for TLS 1.{tls_version}: server did not send a signature scheme")
+            return None
+        return self._is_sha2_scheme(scheme)
+
+    @staticmethod
+    def _sigalg_codepoint(name: str):
+        for key, value in load_configuration("sigalgs_table", "configs/compliance/").items():
+            if name in (value.get("iana"), value.get("ietf")):
+                # https://stackoverflow.com/questions/7787423/c-get-nth-byte-of-integer, thanks
+                code = int(key, 16)
+                return (code >> 8, code & 0xFF)
+        return None
+
+    @staticmethod
+    def _is_sha2_scheme(scheme: tuple) -> bool:
+        code = (scheme[0] << 8) | scheme[1]
+        entry = load_configuration("sigalgs_table", "configs/compliance/").get(f"0x{code:04x}", {})
+        name = (entry.get("iana") or entry.get("ietf") or "").lower()
+        return any(h in name for h in (
+            "sha224", "sha256", "sha384", "sha512"
+            ))
+
+    def _check_sha2_preference(self, supported_sigalgs: list):
+        unique_sigalgs = list(dict.fromkeys(supported_sigalgs or []))
+        sha2_sigalgs = [s for s in unique_sigalgs if self._is_sha2_sigalg(s)]
+        self._logging.debug(f"got sha2 sigalgs: {sha2_sigalgs}")
+        non_sha2_sigalgs = [s for s in unique_sigalgs if not self._is_sha2_sigalg(s)]
+        self._logging.debug(f"got non sha2 sigalgs: {non_sha2_sigalgs}")
+        if not sha2_sigalgs or not non_sha2_sigalgs:
+            return True
+        non_sha2 = non_sha2_sigalgs[0]
+        # send a "same family" sha2 signature algorithm if possible
+        sha2 = next(
+            (s for s in sha2_sigalgs if s.split("+")[0] == non_sha2.split("+")[0]),
+            sha2_sigalgs[0]
+        )
+        for tls_version in ("2","3"):
+            result = self._send_sha2_probe(non_sha2, sha2, tls_version)
+            if result is not None:
+                return result
+        return True
 
     def update_result(self, sheet, name, entry_level, enabled, source, valid_condition, hostname):
         information_level = None

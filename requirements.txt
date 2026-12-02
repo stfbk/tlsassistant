@@ -4,6 +4,7 @@ apacheconfig==0.3.2
 crossplane==0.5.8
 cryptography==50.0.0
 tlslite-ng==0.9.0b2
+dilithium-py==1.5.1
 jsonmerge==1.9.2
 markdown2==2.5.5
 Jinja2==3.1.6

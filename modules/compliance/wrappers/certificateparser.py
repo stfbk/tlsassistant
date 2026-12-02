@@ -10,7 +10,10 @@ class CertificateParser:
         self._output_dict = {}
         self._keysize_dict = {
             "Ed25519PublicKey": 256,
-            "Ed448PublicKey": 456
+            "Ed448PublicKey": 456,
+            "MLDSA44PublicKey": 1312,
+            "MLDSA65PublicKey": 1952,
+            "MLDSA87PublicKey": 2592
         }
 
     def input(self, certificate):
