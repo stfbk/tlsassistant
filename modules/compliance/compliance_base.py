@@ -1035,7 +1035,6 @@ class Compliance:
         if None in sigalgs:
             self._logging.warning(f"SHA-2 preference probe failed for TLS 1.{tls_version}: unknown signature algorithm in {non_sha2}, {sha2}")
             return None
-        print(self.hostname_and_port)
         host, _, port = self.hostname_and_port.rpartition(":")
         settings = HandshakeSettings()
         if tls_version == "2":
