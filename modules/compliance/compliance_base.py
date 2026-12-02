@@ -286,16 +286,16 @@ class Compliance:
             if use_cache and os.path.isfile(file_path):
                 with open(file_path, "r") as f:
                     test_ssl_output = json.load(f)
+            extraction = tldextract.extract(self.hostname)
+            if extraction.suffix:
+                actual_hostname = extraction.domain + "." + extraction.suffix
+                if extraction.subdomain:
+                    actual_hostname = extraction.subdomain + "." + actual_hostname
+            else:
+                actual_hostname = self.hostname
+            # port here has already : appended
+            self.hostname_and_port = actual_hostname + port
             if not test_ssl_output:
-                extraction = tldextract.extract(self.hostname)
-                if extraction.suffix:
-                    actual_hostname = extraction.domain + "." + extraction.suffix
-                    if extraction.subdomain:
-                        actual_hostname = extraction.subdomain + "." + actual_hostname
-                else:
-                    actual_hostname = self.hostname
-                # port here has already : appended
-                self.hostname_and_port = actual_hostname + port
                 test_ssl_output = self.test_ssl.run(
                     **{"hostname": self.hostname_and_port, "one": True, "args": ["-e", "-E", "-s", "-f", "-p", "-g", "-S", "-p", "-h", "-U", "--openssl-timeout", "300"]})
                 if use_cache:
@@ -1035,6 +1035,7 @@ class Compliance:
         if None in sigalgs:
             self._logging.warning(f"SHA-2 preference probe failed for TLS 1.{tls_version}: unknown signature algorithm in {non_sha2}, {sha2}")
             return None
+        print(self.hostname_and_port)
         host, _, port = self.hostname_and_port.rpartition(":")
         settings = HandshakeSettings()
         if tls_version == "2":
