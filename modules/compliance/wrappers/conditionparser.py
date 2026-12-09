@@ -834,7 +834,7 @@ class CustomFunctions:
 
     def verify_scsv(self, **kwargs):
         scsv_finding = self._user_configuration.get("fallback_SCSV", "")
-        enabled = "offered" in scsv_finding and "not" not in scsv_finding
+        enabled = ("offered" in scsv_finding or "supported" in scsv_finding) and "not" not in scsv_finding
         self._entry_updates["is_enabled"] = enabled
         return True
 
