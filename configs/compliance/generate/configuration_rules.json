@@ -66,6 +66,7 @@
     "disable": "",
     "separator": ":",
     "added_negatives": false,
+    "enable_optional": true,
     "replacements": {
       "tls13": ""
     },
