@@ -917,15 +917,16 @@ class Compliance:
                 # So they are saved in a different field of the configuration dictionary.
                 elif field[-11:] == "13_sig_algs":
                     finding = actual_dict["finding"]
-                    values_raw = finding.split(
-                        " ") if " " in finding else [finding]
-                    values = [convert_signature_algorithm(
-                        sig) for sig in values_raw]
-                    self._user_configuration["Signature"].update(values)
-                    self._user_configuration["Signature_13"].update(values)
-                    self._user_configuration["SignatureAlgsCertificate"].update(
-                        values)
-                    supported_sigalgs.extend(values_raw)
+                    if finding:
+                        values_raw = finding.split(
+                            " ") if " " in finding else [finding]
+                        values = [convert_signature_algorithm(
+                            sig) for sig in values_raw]
+                        self._user_configuration["Signature"].update(values)
+                        self._user_configuration["Signature_13"].update(values)
+                        self._user_configuration["SignatureAlgsCertificate"].update(
+                            values)
+                        supported_sigalgs.extend(values_raw)
 
                 # The supported groups are available as a list in this field
                 elif field[-12:] == "ECDHE_curves":
@@ -1105,7 +1106,9 @@ class Compliance:
             ))
 
     def _check_sha2_preference(self, supported_sigalgs: list):
-        unique_sigalgs = list(dict.fromkeys(supported_sigalgs or []))
+        print(supported_sigalgs)
+        unique_sigalgs = set(supported_sigalgs)
+        print(unique_sigalgs)
         sha2_sigalgs = [s for s in unique_sigalgs if self._is_sha2_sigalg(s)]
         self._logging.debug(f"got sha2 sigalgs: {sha2_sigalgs}")
         non_sha2_sigalgs = [s for s in unique_sigalgs if not self._is_sha2_sigalg(s)]
