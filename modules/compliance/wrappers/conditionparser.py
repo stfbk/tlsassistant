@@ -498,6 +498,7 @@ class CustomFunctions:
             if data_pair[0].lower() == alg and data_pair[0] != data_pair[1] and data_pair not in valid_pairs:
                 note = f"The certificate with index {cert} isn't compliant with the guideline because it is signed " \
                     f"with an algorithm that isn't consistent with the public key"
+                self._entry_updates["levels"].append("must not")
 
         if note:
             self._entry_updates["notes"].append(note)
