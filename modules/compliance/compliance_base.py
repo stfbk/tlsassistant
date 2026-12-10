@@ -1100,7 +1100,7 @@ class Compliance:
     def _is_sha2_scheme(scheme: tuple) -> bool:
         code = (scheme[0] << 8) | scheme[1]
         entry = load_configuration("sigalgs_table", "configs/compliance/").get(f"0x{code:04x}", {})
-        name = (entry.get("iana") or entry.get("ietf") or "").lower()
+        name = (entry.get("ietf") or entry.get("iana") or "").lower()
         return any(h in name for h in (
             "sha224", "sha256", "sha384", "sha512"
             ))
