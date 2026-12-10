@@ -1106,9 +1106,7 @@ class Compliance:
             ))
 
     def _check_sha2_preference(self, supported_sigalgs: list):
-        print(supported_sigalgs)
         unique_sigalgs = set(supported_sigalgs)
-        print(unique_sigalgs)
         sha2_sigalgs = [s for s in unique_sigalgs if self._is_sha2_sigalg(s)]
         self._logging.debug(f"got sha2 sigalgs: {sha2_sigalgs}")
         non_sha2_sigalgs = [s for s in unique_sigalgs if not self._is_sha2_sigalg(s)]
