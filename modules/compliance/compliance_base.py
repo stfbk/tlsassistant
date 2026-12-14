@@ -56,9 +56,13 @@ def convert_signature_algorithm(sig_alg: str) -> str:
     elif sig_alg.startswith("ml_dsa_"):
         sig_alg = sig_alg.replace("ml_dsa_", "mldsa", 1)
     elif "ecdsa" in sig_alg:
-        hash_len = sig_alg[-3:]
-        sig_alg = sig_alg.replace(
-            "ecdsa", f"ecdsa_secp{hash_len}r1").replace("512", "521", 1)
+        # for ECDSA+SHA1 and ECDSA+SHA224 there is no ecdsa_secp<bits>r1_sha<bits> form
+        hash_name = sig_alg.split("_")[-1]
+        if hash_name in ("sha1", "sha224"):
+            sig_alg = f"ecdsa_{hash_name}"
+        else:
+            sig_alg = sig_alg.replace(
+                "ecdsa", f"ecdsa_secp{hash_name[-3:]}r1").replace("512", "521", 1)
     return sig_alg
 
 
@@ -1034,6 +1038,7 @@ class Compliance:
         sigalgs = [self._sigalg_codepoint(convert_signature_algorithm(non_sha2)),
                    self._sigalg_codepoint(convert_signature_algorithm(sha2))]
         if None in sigalgs:
+            # print(sigalgs)
             self._logging.warning(f"SHA-2 preference probe failed for TLS 1.{tls_version}: unknown signature algorithm in {non_sha2}, {sha2}")
             return None
         host, _, port = self.hostname_and_port.rpartition(":")
@@ -1090,8 +1095,10 @@ class Compliance:
     @staticmethod
     def _sigalg_codepoint(name: str):
         for key, value in load_configuration("sigalgs_table", "configs/compliance/").items():
+            # print(name)
             if name in (value.get("iana"), value.get("ietf")):
                 # https://stackoverflow.com/questions/7787423/c-get-nth-byte-of-integer, thanks
+                # print(name)
                 code = int(key, 16)
                 return (code >> 8, code & 0xFF)
         return None
