@@ -745,6 +745,14 @@ class Core:
                 if not extraction.subdomain and hostname_or_path != "localhost" and \
                         not validate_ip(hostname_or_path):
                     hostname_or_path = f"www.{hostname_or_path}"
+                    try:
+                        resolved_ip = socket.gethostbyname(hostname_or_path)
+                    except socket.error as e:
+                        self.__logging.debug(e)
+                        self.__logging.info(
+                            f"resolve ip: could not resolve {hostname_or_path} to an IP address, continuing without prepending www..."
+                        )
+                        hostname_or_path = hostname_or_path[4:]  # remove www.
                 if extraction.suffix:
                     hostname_index = hostname_or_path.index(
                         f".{extraction.suffix}")
