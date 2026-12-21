@@ -301,7 +301,7 @@ class Compliance:
             self.hostname_and_port = actual_hostname + port
             if not test_ssl_output:
                 test_ssl_output = self.test_ssl.run(
-                    **{"hostname": self.hostname_and_port, "one": True, "args": ["-e", "-E", "-s", "-f", "-p", "-g", "-S", "-p", "-h", "-U", "--openssl-timeout", "300"]})
+                    **{"hostname": self.hostname_and_port, "one": True, "args": ["-e", "-E", "-s", "-f", "-p", "-g", "-S", "-p", "-h", "-U", "--openssl-timeout", "60", "--socket-timeout", "60"]})
                 if use_cache:
                     with open(file_path, "w") as f:
                         json.dump(test_ssl_output, f, indent=4)
@@ -1342,7 +1342,7 @@ class Compliance:
 
         if note and self._output_dict[sheet].get(name) is not None:
             self._output_dict[sheet][name]["notes"] = note
-        if sheet == "KeyLengths" and enabled and valid_condition and level in ["recommended", "must"]:
+        if sheet == "KeyLengths" and enabled and valid_condition and level in ["recommended", "must"] and "DH" not in name:
             self.valid_keysize = True
         if level == "not recommended":
             self._output_dict[sheet]["not_recommended_count"] = self._output_dict[sheet].get(
