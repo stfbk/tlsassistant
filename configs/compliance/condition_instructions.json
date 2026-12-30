@@ -12,6 +12,7 @@
   "CERTIFICATE": "Certificate",
   "CERTIFICATESIGNATURE": "CertificateSignature",
   "CERTIFICATEEXTENSIONS": "CertificateExtensions",
+  "SIGNATUREALGSCERTIFICATE": "SignatureAlgsCertificate",
   "YEAR": "FUNCTION check_year",
   "YEARS": "FUNCTION check_year_in_days",
   "DAYS": "FUNCTION check_days",
